@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Открытка ❤️</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+      font-family: 'Courier New', Courier, monospace;
+      color: #fff;
+    }
+
+    /* Стартовый экран-приманка (нужен для клика под Fullscreen API) */
+    #bait-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #181824 0%, #09090d 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      cursor: pointer;
+    }
+    #bait-screen .heart {
+      font-size: 68px;
+      animation: pulse 1.2s infinite ease-in-out;
+      filter: drop-shadow(0 0 18px rgba(255, 50, 90, 0.5));
+    }
+    #bait-screen p {
+      margin-top: 18px;
+      color: #b4b4c4;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.3px;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+
+    /* Экран 1: Матрица и глаз */
+    #matrix-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 20;
+    }
+    #matrix-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .boot-logs {
+      position: relative;
+      z-index: 2;
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #c2c2c2;
+      text-shadow: 0 0 4px #000;
+    }
+    .boot-logs .red {
+      color: #ff3b3b;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+    .eye-box {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      text-align: center;
+      width: 100%;
+      padding: 0 16px;
+    }
+    .eye-box svg {
+      width: 175px;
+      height: 98px;
+      filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.45));
+    }
+    .eye-box h1 {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      margin-top: 12px;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+    }
+
+    /* Экран 2: Синий экран блокировки */
+    #locker-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0000ee;
+      padding: 16px;
+      flex-direction: column;
+      justify-content: center;
+      z-index: 10;
+    }
+    .header-banner {
+      background: #fff;
+      color: #000;
+      text-align: center;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 19px;
+      font-weight: bold;
+      padding: 8px 12px;
+      margin: 0 auto 12px;
+      width: 92%;
+      max-width: 440px;
+    }
+    .box {
+      border: 2px solid #fff;
+      padding: 14px;
+      margin: 0 auto 12px;
+      width: 100%;
+      max-width: 440px;
+      font-size: 14.5px;
+      line-height: 1.4;
+    }
+    .input-box {
+      text-align: center;
+    }
+    .input-box label {
+      display: block;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 17px;
+      margin-bottom: 12px;
+    }
+    #code-input {
+      width: 100%;
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 10px;
+      font-size: 24px;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: bold;
+      text-align: center;
+      letter-spacing: 10px;
+      outline: none;
+      border-radius: 0;
+    }
+    .shake {
+      animation: shake 0.32s ease-in-out;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-6px); }
+    }
+    .error-msg {
+      display: none;
+      color: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    .attempts {
+      margin-top: 12px;
+      font-size: 15px;
+    }
+    .btn-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+    #submit-btn {
+      background: #d4d4d4;
+      color: #000;
+      border: 2px outset #fff;
+      padding: 8px 18px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #submit-btn:active {
+      border-style: inset;
+    }
+    .device-id {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    /* Экран 3: Реакция на попытку выхода */
+    #troll-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 40;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      cursor: pointer;
+    }
+    #troll-screen h2 {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 40px;
+      font-weight: 900;
+      color: #ff1a1a;
+      text-shadow: 0 0 24px rgba(255, 0, 0, 0.9);
+      line-height: 1.15;
+    }
+    .fake-toast {
+      position: absolute;
+      bottom: 42px;
+      background: rgba(34, 34, 38, 0.95);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      max-width: 86%;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Экран 4: Разблокировано */
+    #unlocked-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0e0e12;
+      z-index: 60;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 24px;
+    }
+    #unlocked-screen h2 {
+      color: #4ade80;
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+    #unlocked-screen p {
+      color: #a1a1aa;
+      font-size: 15px;
+      max-width: 320px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Стартовый экран-приманка -->
+  <div id="bait-screen">
+    <div class="heart">❤️</div>
+    <p>Нажми, чтобы открыть</p>
+  </div>
+
+  <!-- Экран 1: Матрица -->
+  <div id="matrix-screen">
+    <canvas id="matrix-canvas"></canvas>
+    <div class="boot-logs">
+      <div>Boot error: 0x05824436</div>
+      <div>Boot error: 0x03343208</div>
+      <div>Boot error: 0x06902505</div>
+      <div>Boot error: 0x07938222</div>
+      <div>Boot error: 0x02063492</div>
+      <div>Memory section at address 0x0424* is locked!</div>
+      <div>Service UXCryptor started.</div>
+      <div class="red">* Android blocked!</div>
+    </div>
+    <div class="eye-box">
+      <svg viewBox="0 0 200 100">
+        <path d="M10 50 Q100 -15 190 50 Q100 115 10 50 Z" fill="none" stroke="#fff" stroke-width="6"/>
+        <circle cx="100" cy="50" r="26" fill="none" stroke="#fff" stroke-width="6"/>
+        <circle cx="100" cy="50" r="8" fill="#fff"/>
+      </svg>
+      <h1>ВАС ЗАМЕТИЛИ</h1>
+    </div>
+  </div>
+
+  <!-- Экран 2: Окно ввода пароля -->
+  <div id="locker-screen">
+    <div class="header-banner">Ваш телефон зашифрован!</div>
+    <div class="box">
+      Упс! Вы подверглись масштабной хакерской атаке и теперь Ваш телефон заблокирован, а все файлы на нём зашифрованы хакерской группировкой. Любые действия, связанные с попыткой обмануть систему, нанесут непоправимый вред Вашему телефону и приведут к потере всех файлов без возможности восстановления. У вас есть 10 попыток, чтобы ввести код.
+    </div>
+    <div class="box input-box" id="input-box">
+      <label for="code-input">Введите код разблокировки:</label>
+      <input type="tel" id="code-input" inputmode="numeric" maxlength="8" autocomplete="off">
+      <div class="error-msg" id="error-msg">
+        Ошибка! Введённый код не совпадает с ключом разблокировки.
+      </div>
+      <div class="attempts">Осталось попыток: <span id="attempts-count">10</span></div>
+      <div class="btn-row">
+        <button id="submit-btn">Enter [Ввод]</button>
+      </div>
+    </div>
+    <div class="device-id" id="device-id">Current ID: 42CA40BJ-JEAA-4</div>
+  </div>
+
+  <!-- Экран 3: Реакция на попытку выхода -->
+  <div id="troll-screen">
+    <h2>НЕ<br>ВЫЙДЕШЬ,<br>ДУРАЛЕЙ!</h2>
+    <div class="fake-toast">хватит пытаться обойти этот вирус у тебя ничего не получится</div>
+  </div>
+
+  <!-- Экран 4: Успешный ввод кода -->
+  <div id="unlocked-screen">
+    <h2>Система разблокирована ✅</h2>
+    <p>Это был пранк — никаких файлов не зашифровано, с телефоном всё в порядке.</p>
+  </div>
+
+  <script>
+    // === ПАРОЛЬ РАЗБЛОКИРОВКИ ===
+    const SECRET_CODE = "1304";
+
+    let attempts = 10;
+    let isUnlocked = false;
+    let isStarted = false;
+    let matrixInterval = null;
+
+    const baitScreen = document.getElementById('bait-screen');
+    const matrixScreen = document.getElementById('matrix-screen');
+    const lockerScreen = document.getElementById('locker-screen');
+    const trollScreen = document.getElementById('troll-screen');
+    const unlockedScreen = document.getElementById('unlocked-screen');
+    const inputBox = document.getElementById('input-box');
+    const codeInput = document.getElementById('code-input');
+    const errorMsg = document.getElementById('error-msg');
+    const attemptsCount = document.getElementById('attempts-count');
+
+    // Короткий системный писк через Web Audio API (без внешних файлов)
+    function playBeep(freq, duration) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          ctx.close();
+        }, duration);
+      } catch (e) {}
+    }
+
+    function enterFullscreen() {
+      const el = document.documentElement;
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    }
+
+    // Запуск сценария по первому касанию
+    baitScreen.addEventListener('click', () => {
+      if (isStarted) return;
+      isStarted = true;
+      enterFullscreen();
+      playBeep(220, 260);
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+
+      baitScreen.style.display = 'none';
+      matrixScreen.style.display = 'block';
+      startMatrix();
+
+      // Через 3.5 секунды переключаем на синий экран
+      setTimeout(() => {
+        if (matrixInterval) clearInterval(matrixInterval);
+        matrixScreen.style.display = 'none';
+        lockerScreen.style.display = 'flex';
+        codeInput.focus();
+      }, 3500);
+    });
+
+    function unlock() {
+      isUnlocked = true;
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      lockerScreen.style.display = 'none';
+      trollScreen.style.display = 'none';
+      unlockedScreen.style.display = 'flex';
+    }
+
+    // Проверка пароля
+    function checkCode() {
+      if (codeInput.value.trim() === SECRET_CODE) {
+        unlock();
+      } else {
+        if (attempts > 1) attempts--;
+        attemptsCount.textContent = attempts;
+        errorMsg.style.display = 'block';
+        codeInput.value = '';
+        playBeep(140, 220);
+        if (navigator.vibrate) navigator.vibrate(300);
+
+        inputBox.classList.remove('shake');
+        void inputBox.offsetWidth;
+        inputBox.classList.add('shake');
+      }
+    }
+
+    document.getElementById('submit-btn').addEventListener('click', checkCode);
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkCode();
+    });
+
+    // Отслеживание выхода из полноэкранного режима
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && isStarted && !isUnlocked) {
+        trollScreen.style.display = 'flex';
+        playBeep(180, 200);
+        if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+      }
+    });
+
+    // Возврат обратно при касании красного экрана
+    trollScreen.addEventListener('click', () => {
+      trollScreen.style.display = 'none';
+      enterFullscreen();
+      codeInput.focus();
+    });
+
+    // Анимация матрицы на Canvas
+    function startMatrix() {
+      const canvas = document.getElementById('matrix-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const chars = 'アァカサタナハマヤャラワ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%';
+      const fontSize = 14;
+      const columns = Math.floor(canvas.width / fontSize);
+      const drops = Array(columns).fill(1);
+
+      matrixInterval = setInterval(() => {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#0f0';
+        ctx.font = fontSize + 'px monospace';
+
+        for (let i = 0; i < drops.length; i++) {
+          const text = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+          if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+      }, 45);
+    }
+  </script>
+</body>
+</html>
